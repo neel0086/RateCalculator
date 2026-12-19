@@ -158,6 +158,7 @@ const DataSearch = ({ contract }) => {
   const [phoneNumber, setPhoneNUmber] = useState("")
   const [phoneSuggestions, setPhoneSuggestions] = useState([])
   const [showPhoneSuggestions, setShowPhoneSuggestions] = useState(false)
+  const [contactsLoaded, setContactsLoaded] = useState(false)
   const [selectedIds, setSelectedIds] = useState([]);
 
 
@@ -179,9 +180,8 @@ const DataSearch = ({ contract }) => {
   useEffect(() => {
     const loadData = async () => {
       const data_values = await readCompanyFile(process.env.REACT_APP_INPUTFILE);
-      const osContacts = await readOsContacts();
       setDataValues(data_values.companyData);
-      setPhoneSuggestions(buildPhoneSuggestions(data_values.companyData, osContacts));
+      setPhoneSuggestions(buildPhoneSuggestions(data_values.companyData));
 
       const temp = data_values.companyData.map((key, index) => [key, index]);
       setSearchData(temp.reverse());
@@ -189,6 +189,15 @@ const DataSearch = ({ contract }) => {
 
     loadData().catch((err) => console.error("Error reading input file:", err));
   }, []);
+
+  const openWhatsappModal = () => {
+    setMssgModal(true);
+    if (contactsLoaded || !dataValues) return;
+    setContactsLoaded(true);
+    readOsContacts()
+      .then((contacts) => setPhoneSuggestions(buildPhoneSuggestions(dataValues, contacts)))
+      .catch((err) => console.error('Error reading OS contacts:', err));
+  };
 
   const buildPhoneSuggestions = (rows, osContacts = []) => {
     const phonesByNumber = new Map();
@@ -499,7 +508,7 @@ const DataSearch = ({ contract }) => {
 
 
               {/* <a href="https://wa.me/919825328865?text=hello" target="_blank" rel="noopener noreferrer"> */}
-              <button onClick={(e) => setMssgModal(true)} className="text-white text-xl h-fit bg-zinc-700 hover:bg-zinc-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-4 py-2 mt-2 mr-2">
+              <button onClick={openWhatsappModal} className="text-white text-xl h-fit bg-zinc-700 hover:bg-zinc-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-4 py-2 mt-2 mr-2">
 
                 <span className="relative"><img src={Whatsapp} alt="" /></span>
               </button>

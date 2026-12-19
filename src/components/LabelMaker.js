@@ -100,6 +100,7 @@ const LabelMaker = () => {
   const [saveName, setSaveName] = useState('');
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [previewPage, setPreviewPage] = useState(0);
+  const [printReady, setPrintReady] = useState(false);
   const [status, setStatus] = useState('Ready');
   const initialized = useRef(false);
   const touchStartX = useRef(null);
@@ -171,8 +172,25 @@ const LabelMaker = () => {
 
   const clearForm = () => {
     setForm(normalizeData(DEFAULT_DATA));
+    setPrintReady(false);
     setStatus('Label fields cleared.');
   };
+
+  const printLabels = () => {
+    setPrintReady(true);
+    window.setTimeout(() => window.print(), 150);
+  };
+
+  useEffect(() => {
+    if (!printReady) return undefined;
+    const finishPrint = () => setPrintReady(false);
+    window.addEventListener('afterprint', finishPrint);
+    const fallback = window.setTimeout(finishPrint, 120000);
+    return () => {
+      window.removeEventListener('afterprint', finishPrint);
+      window.clearTimeout(fallback);
+    };
+  }, [printReady]);
 
   const handleSaveProject = (event) => {
     event.preventDefault();
@@ -322,7 +340,7 @@ const LabelMaker = () => {
               <button type="button" onClick={() => setShowSaveDialog(true)} className={`${buttonClass} bg-slate-600 text-white hover:bg-slate-500`}>Save project</button>
               <button type="button" onClick={() => navigate('/label_data')} className={`${buttonClass} bg-slate-600 text-white hover:bg-slate-500`}>Open Label Data</button>
               <button type="button" onClick={clearForm} className={`${buttonClass} bg-slate-600 text-white hover:bg-slate-500`}>Clear</button>
-              <button type="button" onClick={() => window.print()} className={`${buttonClass} bg-blue-600 text-white hover:bg-blue-700`}>Save as PDF / Print</button>
+              <button type="button" onClick={printLabels} className={`${buttonClass} bg-blue-600 text-white hover:bg-blue-700`}>Save as PDF / Print</button>
             </div>
           </div>
           <p className="mt-3 rounded-md bg-slate-800/80 p-3 text-xs text-gray-300">For PDF printing, choose A4, 100% / Actual size, no margins, and turn off browser headers and footers. The labels remain 95 × 55 mm.</p>
@@ -363,7 +381,7 @@ const LabelMaker = () => {
         </div>
       </div>
 
-      <div className="label-maker-print-area">{renderPages()}</div>
+      <div className="label-maker-print-area">{printReady ? renderPages() : null}</div>
     </div>
   );
 };

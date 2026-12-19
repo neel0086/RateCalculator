@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { HiMenuAlt3, HiOutlineX } from 'react-icons/hi';
-import { SketchPicker } from 'react-color';
 import logo from '../assets/logo.png';
+
+const SketchPicker = lazy(() => import('react-color').then(({ SketchPicker: Picker }) => ({ default: Picker })));
 
 const links = [
   ['Rate Calculator', '/rate_calculator', '1'],
@@ -141,7 +142,7 @@ const Navbar = () => {
             <button onClick={() => setShowColorPicker((show) => !show)} className="rounded-md px-3 py-2 text-sm font-semibold text-gray-900 hover:bg-black/10">Navbar color</button>
             <button onClick={() => window.close()} className="rounded-md px-3 py-2 text-sm font-semibold text-gray-900 hover:bg-black/10">Close app</button>
           </div>
-          {showColorPicker && <div className="absolute bottom-full left-3 z-[90] mb-2"><SketchPicker color={navbarColor} onChangeComplete={(color) => setNavbarColor(color.hex)} /></div>}
+          {showColorPicker && <div className="absolute bottom-full left-3 z-[90] mb-2"><Suspense fallback={<div className="h-24 w-56 rounded-lg bg-white/80" />}><SketchPicker color={navbarColor} onChangeComplete={(color) => setNavbarColor(color.hex)} /></Suspense></div>}
         </div>
       </aside>
     </>

@@ -1,32 +1,31 @@
-import React, { useEffect } from 'react'
+import React, { lazy, Suspense } from 'react'
 import {
   HashRouter as Router,
   Route, Routes
 } from 'react-router-dom';
 
-import Calculator from './components/Calculator';
-import DataSearch from './components/DataSearch';
 import Footer from './components/Footer';
 import Loading from './components/Loading';
 import Navbar from './components/Navbar';
 import Logo from './components/Logo';
-import BoxRate from './components/BoxRate';
-import BoxSearch from './components/BoxSearch';
-import BoxUniversal from './components/BoxUniversal';
-import BoxUniversalSearch from './components/BoxUniversalSearch';
-import CorrugatedCalculator from './components/CorrugatedCalculator';
-import CorrugatedData from './components/CorrugatedData';
-import LabelMaker from './components/LabelMaker';
-import LabelData from './components/LabelData';
-import { ensureAllEnvJsonFiles } from './utils/jsonFile';
+const Calculator = lazy(() => import('./components/Calculator'));
+const DataSearch = lazy(() => import('./components/DataSearch'));
+const BoxRate = lazy(() => import('./components/BoxRate'));
+const BoxSearch = lazy(() => import('./components/BoxSearch'));
+const BoxUniversal = lazy(() => import('./components/BoxUniversal'));
+const BoxUniversalSearch = lazy(() => import('./components/BoxUniversalSearch'));
+const CorrugatedCalculator = lazy(() => import('./components/CorrugatedCalculator'));
+const CorrugatedData = lazy(() => import('./components/CorrugatedData'));
+const LabelMaker = lazy(() => import('./components/LabelMaker'));
+const LabelData = lazy(() => import('./components/LabelData'));
+
+const loadPage = (Page) => (
+  <Suspense fallback={<Loading value="Opening page..." />}>
+    <Page />
+  </Suspense>
+);
 
 function App() {
-  useEffect(() => {
-    ensureAllEnvJsonFiles().catch((err) => {
-      console.error("Unable to initialize database files:", err);
-    });
-  }, []);
-
   return (
     <div className="App text-Roboto h-screen overflow-hidden">
 
@@ -34,16 +33,16 @@ function App() {
         <Navbar />
         <Routes>
           <Route path='/' element={<Logo />} />
-          <Route path='/rate_calculator' element={<Calculator />} />
-          <Route path='/data_search' element={<DataSearch />} />
-          <Route path='/box_rate' element={<BoxRate />} />
-          <Route path='/box_search' element={<BoxSearch/>} />
-          <Route path='/box_universal' element={<BoxUniversal/>} />
-          <Route path='/box_universal_search' element={<BoxUniversalSearch/>} />
-          <Route path='/corrugated_calculator' element={<CorrugatedCalculator />} />
-          <Route path='/corrugated_data' element={<CorrugatedData />} />
-          <Route path='/label_maker' element={<LabelMaker />} />
-          <Route path='/label_data' element={<LabelData />} />
+          <Route path='/rate_calculator' element={loadPage(Calculator)} />
+          <Route path='/data_search' element={loadPage(DataSearch)} />
+          <Route path='/box_rate' element={loadPage(BoxRate)} />
+          <Route path='/box_search' element={loadPage(BoxSearch)} />
+          <Route path='/box_universal' element={loadPage(BoxUniversal)} />
+          <Route path='/box_universal_search' element={loadPage(BoxUniversalSearch)} />
+          <Route path='/corrugated_calculator' element={loadPage(CorrugatedCalculator)} />
+          <Route path='/corrugated_data' element={loadPage(CorrugatedData)} />
+          <Route path='/label_maker' element={loadPage(LabelMaker)} />
+          <Route path='/label_data' element={loadPage(LabelData)} />
 
 
 
