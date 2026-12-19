@@ -13,6 +13,8 @@ const links = [
   ['Universal Data', '/box_universal_search', '6'],
   ['Corrugated Calculator', '/corrugated_calculator', '7'],
   ['Corrugated Data', '/corrugated_data', '8'],
+  ['Label Maker', '/label_maker', '9'],
+  ['Label Data', '/label_data', '0'],
 ];
 
 const Navbar = () => {
@@ -20,6 +22,9 @@ const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [navbarColor, setNavbarColor] = useState('#fde68a');
   const [showColorPicker, setShowColorPicker] = useState(false);
+  const [updateStatus, setUpdateStatus] = useState('idle');
+  const [updatePercent, setUpdatePercent] = useState(0);
+  const electronIpc = window.require ? window.require('electron').ipcRenderer : null;
 
   useEffect(() => {
     const savedColor = localStorage.getItem('navbarColor');
@@ -47,6 +52,21 @@ const Navbar = () => {
     window.addEventListener('keydown', handleNavigationShortcut);
     return () => window.removeEventListener('keydown', handleNavigationShortcut);
   }, [navigate]);
+  useEffect(() => {
+    if (!electronIpc) return undefined;
+    const onUpdateStatus = (_event, result) => {
+      setUpdateStatus(result.status);
+      if (result.percent != null) setUpdatePercent(result.percent);
+    };
+    electronIpc.on('update-status', onUpdateStatus);
+    return () => electronIpc.removeListener('update-status', onUpdateStatus);
+  }, [electronIpc]);
+
+  const checkForUpdates = () => {
+    setUpdateStatus('checking');
+    electronIpc?.send('check-for-updates');
+    if (!electronIpc) setUpdateStatus('unavailable');
+  };
 
   return (
     <>
@@ -106,6 +126,17 @@ const Navbar = () => {
           ))}
         </nav>
         <div className="relative border-t border-black/10 p-4">
+          <div className="mb-3">
+            {updateStatus === 'downloaded' ? (
+              <button onClick={() => electronIpc?.send('install-update')} className="w-full rounded-md bg-green-700 px-3 py-2 text-sm font-semibold text-white hover:bg-green-800">Restart to install update</button>
+            ) : (
+              <button onClick={checkForUpdates} disabled={['checking', 'available', 'downloading'].includes(updateStatus)} className="w-full rounded-md bg-black/10 px-3 py-2 text-sm font-semibold text-gray-900 hover:bg-black/15 disabled:opacity-60">
+                {updateStatus === 'checking' ? 'Checking…' : updateStatus === 'available' ? 'Update found, preparing…' : updateStatus === 'downloading' ? `Downloading update… ${updatePercent}%` : 'Check for updates'}
+              </button>
+            )}
+            {['current', 'dev', 'unavailable', 'error'].includes(updateStatus) && <p role="status" className="mt-2 text-xs text-gray-700">{updateStatus === 'current' ? 'You’re up to date.' : updateStatus === 'dev' ? 'Updates are available in the installed app.' : updateStatus === 'unavailable' ? 'Update check is unavailable.' : 'Could not check for updates. Check your internet connection and try again.'}</p>}
+            {updateStatus === 'downloaded' && <p role="status" className="mt-2 text-xs text-gray-700">Update downloaded and ready to install.</p>}
+          </div>
           <div className="flex items-center justify-between">
             <button onClick={() => setShowColorPicker((show) => !show)} className="rounded-md px-3 py-2 text-sm font-semibold text-gray-900 hover:bg-black/10">Navbar color</button>
             <button onClick={() => window.close()} className="rounded-md px-3 py-2 text-sm font-semibold text-gray-900 hover:bg-black/10">Close app</button>

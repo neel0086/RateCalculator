@@ -16,6 +16,8 @@ import BoxUniversal from './components/BoxUniversal';
 import BoxUniversalSearch from './components/BoxUniversalSearch';
 import CorrugatedCalculator from './components/CorrugatedCalculator';
 import CorrugatedData from './components/CorrugatedData';
+import LabelMaker from './components/LabelMaker';
+import LabelData from './components/LabelData';
 import { ensureAllEnvJsonFiles } from './utils/jsonFile';
 
 function App() {
@@ -40,6 +42,8 @@ function App() {
           <Route path='/box_universal_search' element={<BoxUniversalSearch/>} />
           <Route path='/corrugated_calculator' element={<CorrugatedCalculator />} />
           <Route path='/corrugated_data' element={<CorrugatedData />} />
+          <Route path='/label_maker' element={<LabelMaker />} />
+          <Route path='/label_data' element={<LabelData />} />
 
 
 

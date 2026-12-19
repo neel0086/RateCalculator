@@ -8,7 +8,8 @@
   "main": "public/electron.js",
   "proxy": "https://leetcode.com",
   "dependencies": {
-    "electron-is-dev": "^2.0.0"
+    "electron-is-dev": "^2.0.0",
+    "electron-updater": "^6.6.2"
   },
   "devDependencies": {
     "@headlessui/react": "^1.7.13",
@@ -44,6 +45,7 @@
     "react-test": "react-scripts test",
     "react-eject": "react-scripts eject",
     "electron-build": "electron-builder",
+    "publish:github": "npm run react-build && electron-builder --win --publish always",
     "build": "npm run react-build && npm run electron-build",
     "build:installer": "powershell -ExecutionPolicy Bypass -File scripts/build-installer.ps1",
     "start": "concurrently \"cross-env BROWSER=none npm run react-start\" \"wait-on http://localhost:3000 && electron .\""
@@ -54,7 +56,7 @@
     "copyright": "Copyright (c) 2026 Shree Vallabh Packaging",
     "asar": true,
     "compression": "normal",
-    "afterPack": "scripts/after-pack.js",
+    "afterPack": "./scripts/after-pack.js",
     "removePackageScripts": true,
     "npmRebuild": false,
     "directories": {
@@ -65,6 +67,7 @@
       "public/electron.js",
       "package.json",
       "node_modules/electron-is-dev/**/*",
+      "node_modules/electron-updater/**/*",
       "!**/*.map",
       "!**/.cache/**/*",
       "!**/test{,s}/**/*",
@@ -85,6 +88,12 @@
       ],
       "icon": "public/logo512.png",
       "artifactName": "${productName}-Setup-${version}.${ext}"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "neel0086",
+      "repo": "RateCalculator",
+      "releaseType": "release"
     },
     "nsis": {
       "oneClick": false,

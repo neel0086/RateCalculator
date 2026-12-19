@@ -2,10 +2,37 @@ const { app, BrowserWindow, Menu } = require('electron')
 const path = require("path");
 const isDev = require("electron-is-dev");
 const {ipcMain} = require('electron')
+const { autoUpdater } = require('electron-updater')
 // require('@electron/remote/main').initialize()
 // require("@electron/remote/main").enable(webContents)
 // Menu.setApplicationMenu(false)
 let mainWindow;
+
+autoUpdater.autoDownload = false;
+autoUpdater.autoInstallOnAppQuit = false;
+autoUpdater.on('update-available', () => {
+  mainWindow?.webContents.send('update-status', { status: 'available' });
+  autoUpdater.downloadUpdate().catch((error) => mainWindow?.webContents.send('update-status', { status: 'error', message: error.message }));
+});
+autoUpdater.on('update-not-available', () => mainWindow?.webContents.send('update-status', { status: 'current' }));
+autoUpdater.on('download-progress', (progress) => mainWindow?.webContents.send('update-status', { status: 'downloading', percent: Math.round(progress.percent) }));
+autoUpdater.on('update-downloaded', () => mainWindow?.webContents.send('update-status', { status: 'downloaded' }));
+autoUpdater.on('error', (error) => mainWindow?.webContents.send('update-status', { status: 'error', message: error.message }));
+
+ipcMain.on('check-for-updates', async () => {
+  if (isDev) {
+    mainWindow?.webContents.send('update-status', { status: 'dev' });
+    return;
+  }
+  try {
+    mainWindow?.webContents.send('update-status', { status: 'checking' });
+    await autoUpdater.checkForUpdates();
+  } catch (error) {
+    mainWindow?.webContents.send('update-status', { status: 'error', message: error.message });
+  }
+});
+
+ipcMain.on('install-update', () => autoUpdater.quitAndInstall());
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1280,
