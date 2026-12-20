@@ -40,10 +40,15 @@ ipcMain.on('check-for-updates', async () => {
 
 ipcMain.on('install-update', () => getAutoUpdater().quitAndInstall());
 function createWindow() {
+  const appIcon = isDev
+    ? path.join(__dirname, "company-logo.png")
+    : path.join(__dirname, "../build/company-logo.png");
+
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 800,
-    title: "Smart Rate Calculator",
+    title: "Rate Calculator",
+    icon: appIcon,
     frame: false,
     show: true,
     backgroundColor: '#1f2937',

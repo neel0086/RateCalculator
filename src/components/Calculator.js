@@ -81,6 +81,14 @@ const defaultDrops = {
   binding: false,
 };
 
+const searchFieldMap = {
+  company: { formKey: 'company_name', dataKey: 'company_name', dropKey: 'company' },
+  product: { formKey: 'product_name', dataKey: 'product_name', dropKey: 'product' },
+  size: { formKey: 'box_size', dataKey: 'box_size', dropKey: 'size' },
+  remark: { formKey: 'remarks', dataKey: 'remarks', dropKey: 'remark' },
+  color: { formKey: 'colors', dataKey: 'colors', dropKey: 'color' },
+};
+
 const editableFormKeys = Object.keys(defaultForm);
 
 const numberValue = (value) => {
@@ -310,6 +318,14 @@ const Calculator = () => {
   const [boxSheetSize, setBoxSheetSize] = useState('');
   const [boxSheetSizeUnit, setBoxSheetSizeUnit] = useState('in');
 
+  const searchOptions = useMemo(() => Object.fromEntries(
+    Object.entries(searchFieldMap).map(([type, config]) => [
+      type,
+      Array.from(new Set(dataValues
+        .map((item) => item[config.dataKey])
+        .filter((item) => item !== undefined && item !== null && String(item).trim() !== ''))),
+    ])
+  ), [dataValues]);
   const calculated = useMemo(() => calculateValues(form), [form]);
   const values = { ...form, ...calculated };
 
@@ -390,14 +406,6 @@ const Calculator = () => {
     }));
   };
 
-  const searchFieldMap = {
-    company: { formKey: 'company_name', dataKey: 'company_name', dropKey: 'company' },
-    product: { formKey: 'product_name', dataKey: 'product_name', dropKey: 'product' },
-    size: { formKey: 'box_size', dataKey: 'box_size', dropKey: 'size' },
-    remark: { formKey: 'remarks', dataKey: 'remarks', dropKey: 'remark' },
-    color: { formKey: 'colors', dataKey: 'colors', dropKey: 'color' },
-  };
-
   const searchData = (value, type) => {
     const config = searchFieldMap[type];
     if (!config) return;
@@ -411,14 +419,7 @@ const Calculator = () => {
     setActiveSuggestion(-1);
 
     const searchKey = String(value).toLowerCase();
-    const matches = Array.from(
-      new Set(
-        dataValues
-          .map((item) => item[config.dataKey])
-          .filter((item) => item !== undefined && item !== null && String(item).trim() !== '')
-          .filter((item) => String(item).toLowerCase().includes(searchKey))
-      )
-    );
+    const matches = searchOptions[type].filter((item) => String(item).toLowerCase().includes(searchKey));
 
     setSuggestions(matches);
     setDrop(config.dropKey, Boolean(value));

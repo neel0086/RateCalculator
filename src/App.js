@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from 'react'
+import React, { lazy, Suspense, useEffect } from 'react'
 import {
   HashRouter as Router,
   Route, Routes
@@ -8,7 +8,8 @@ import Footer from './components/Footer';
 import Loading from './components/Loading';
 import Navbar from './components/Navbar';
 import Logo from './components/Logo';
-const Calculator = lazy(() => import('./components/Calculator'));
+const loadCalculator = () => import('./components/Calculator');
+const Calculator = lazy(loadCalculator);
 const DataSearch = lazy(() => import('./components/DataSearch'));
 const BoxRate = lazy(() => import('./components/BoxRate'));
 const BoxSearch = lazy(() => import('./components/BoxSearch'));
@@ -26,6 +27,20 @@ const loadPage = (Page) => (
 );
 
 function App() {
+  useEffect(() => {
+    let idleTask;
+    let fallbackTimer;
+    if (window.requestIdleCallback) {
+      idleTask = window.requestIdleCallback(() => loadCalculator().catch(() => {}), { timeout: 3000 });
+    } else {
+      fallbackTimer = window.setTimeout(() => loadCalculator().catch(() => {}), 1500);
+    }
+    return () => {
+      if (idleTask != null) window.cancelIdleCallback?.(idleTask);
+      if (fallbackTimer != null) window.clearTimeout(fallbackTimer);
+    };
+  }, []);
+
   return (
     <div className="App text-Roboto h-screen overflow-hidden">
 

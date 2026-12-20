@@ -38,6 +38,8 @@ const DEFAULT_DATA = {
   labelsPerPage: 10,
   pageWidth: 210,
   pageHeight: 297,
+  labelWidth: 95,
+  labelHeight: 55,
   styles: Object.fromEntries(FIELD_FORMATS.map(({ key, size, weight }) => [key, {
     font: FONTS[0][1],
     size,
@@ -71,8 +73,10 @@ const getPageDimensions = (data) => {
 const getLabelLayout = (data) => {
   const { width, height } = getPageDimensions(data);
   const rotated = ['90', '270'].includes(String(data.labelRotation));
-  const labelWidth = rotated ? 55 : 95;
-  const labelHeight = rotated ? 95 : 55;
+  const faceWidth = Math.max(10, Math.min(1000, Number(data.labelWidth) || 95));
+  const faceHeight = Math.max(10, Math.min(1000, Number(data.labelHeight) || 55));
+  const labelWidth = rotated ? faceHeight : faceWidth;
+  const labelHeight = rotated ? faceWidth : faceHeight;
   const columns = Math.floor(width / labelWidth);
   const rows = Math.floor(height / labelHeight);
   const capacity = columns * rows;
@@ -82,6 +86,8 @@ const getLabelLayout = (data) => {
   return {
     width,
     height,
+    faceWidth,
+    faceHeight,
     labelWidth,
     labelHeight,
     capacity,
@@ -216,7 +222,7 @@ const LabelMaker = () => {
     const rotation = Number(form.labelRotation) || 0;
     return (
       <article key={index} className={`label-maker-label rotation-${rotation}`} style={{ width: `${layout.labelWidth}mm`, height: `${layout.labelHeight}mm` }}>
-        <div className="label-maker-face">
+        <div className="label-maker-face" style={{ width: `${layout.faceWidth}mm`, height: `${layout.faceHeight}mm` }}>
           {fields.map(([key, value]) => {
             const style = form.styles[key];
             return (
@@ -265,7 +271,7 @@ const LabelMaker = () => {
         .label-maker-sheet{display:grid;justify-content:center;align-content:center;margin:0 auto 18px;background:white;box-shadow:0 2px 14px #0003;page-break-after:always;break-after:page;color:#111}
         .label-maker-preview-page{position:relative;margin:0 auto;overflow:hidden}
         .label-maker-label{position:relative;overflow:visible}
-        .label-maker-face{width:95mm;height:55mm;border:.25mm solid #9aa8ba;padding:4mm 5mm;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;transform-origin:center center;background:white;color:#111}
+        .label-maker-face{border:.25mm solid #9aa8ba;padding:4mm 5mm;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;transform-origin:center center;background:white;color:#111}
         .rotation-90,.rotation-270{width:55mm;height:95mm}
         .rotation-0,.rotation-180{width:95mm;height:55mm}
         .rotation-90 .label-maker-face,.rotation-270 .label-maker-face{position:absolute;left:50%;top:50%}
@@ -291,7 +297,7 @@ const LabelMaker = () => {
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-amber-300">Label Maker</h1>
-            <p className="mt-1 text-sm text-gray-300">95 × 55 mm labels · configure numbering, layout, and each field’s typography.</p>
+            <p className="mt-1 text-sm text-gray-300">Default label size: 95 × 55 mm · adjust the dimensions, numbering, layout, and field typography.</p>
           </div>
           <p className="text-xs text-gray-300" role="status">{status}</p>
         </div>
@@ -308,6 +314,8 @@ const LabelMaker = () => {
             {form.rangePreset === 'custom' && <div><label className={labelClass} htmlFor="label-custom-range">Custom numbers per label</label><input id="label-custom-range" className={inputClass} type="number" min="1" value={form.customPer} onChange={(event) => updateField('customPer', event.target.value)} /></div>}
             <div><label className={labelClass} htmlFor="label-page-size">Page size</label><select id="label-page-size" className={inputClass} value={form.pageSize} onChange={(event) => changePageLayout('pageSize', event.target.value)}><option value="a4">A4 (210 × 297 mm)</option><option value="half">A4 half / A5 (148.5 × 210 mm)</option><option value="custom">Custom page size</option></select></div>
             <div><label className={labelClass} htmlFor="label-orientation">Page orientation</label><select id="label-orientation" className={inputClass} value={form.orientation} onChange={(event) => changePageLayout('orientation', event.target.value)}><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></div>
+            <div><label className={labelClass} htmlFor="label-width">Label width (mm)</label><input id="label-width" className={inputClass} type="number" min="10" max="1000" step="0.1" value={form.labelWidth} onChange={(event) => changePageLayout('labelWidth', event.target.value)} /></div>
+            <div><label className={labelClass} htmlFor="label-height">Label height (mm)</label><input id="label-height" className={inputClass} type="number" min="10" max="1000" step="0.1" value={form.labelHeight} onChange={(event) => changePageLayout('labelHeight', event.target.value)} /></div>
             {form.pageSize === 'custom' && <div className="grid grid-cols-2 gap-3 md:col-span-2"><div><label className={labelClass} htmlFor="label-page-width">Page width (mm)</label><input id="label-page-width" className={inputClass} type="number" min="80" max="1000" value={form.pageWidth} onChange={(event) => changePageLayout('pageWidth', event.target.value)} /></div><div><label className={labelClass} htmlFor="label-page-height">Page height (mm)</label><input id="label-page-height" className={inputClass} type="number" min="80" max="1000" value={form.pageHeight} onChange={(event) => changePageLayout('pageHeight', event.target.value)} /></div></div>}
             <div><label className={labelClass} htmlFor="label-rotation">Label content rotation</label><select id="label-rotation" className={inputClass} value={form.labelRotation} onChange={(event) => changePageLayout('labelRotation', event.target.value)}><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></div>
             <div><label className={labelClass} htmlFor="label-per-page">Labels per page (max {layout.capacity})</label><input id="label-per-page" className={inputClass} type="number" min="1" max={layout.capacity} value={form.labelsPerPage} onChange={(event) => updateField('labelsPerPage', event.target.value)} /></div>
@@ -343,11 +351,11 @@ const LabelMaker = () => {
               <button type="button" onClick={printLabels} className={`${buttonClass} bg-blue-600 text-white hover:bg-blue-700`}>Save as PDF / Print</button>
             </div>
           </div>
-          <p className="mt-3 rounded-md bg-slate-800/80 p-3 text-xs text-gray-300">For PDF printing, choose A4, 100% / Actual size, no margins, and turn off browser headers and footers. The labels remain 95 × 55 mm.</p>
+          <p className="mt-3 rounded-md bg-slate-800/80 p-3 text-xs text-gray-300">For PDF printing, choose the selected paper size, 100% / Actual size, no margins, and turn off browser headers and footers. Labels print at {layout.faceWidth} × {layout.faceHeight} mm.</p>
         </section>
 
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm text-gray-300">
-          <span>Preview · {form.orientation} · Page {layout.width} × {layout.height} mm · Label 95 × 55 mm · Content rotation {form.labelRotation}°</span>
+          <span>Preview · {form.orientation} · Page {layout.width} × {layout.height} mm · Label {layout.faceWidth} × {layout.faceHeight} mm · Content rotation {form.labelRotation}°</span>
           <span aria-live="polite">Page {previewPage + 1} of {pages}</span>
         </div>
         <div className="rounded-xl bg-slate-800/70 p-3">
