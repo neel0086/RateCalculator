@@ -77,11 +77,10 @@ const getLabelLayout = (data) => {
   const faceHeight = Math.max(10, Math.min(1000, Number(data.labelHeight) || 55));
   const labelWidth = rotated ? faceHeight : faceWidth;
   const labelHeight = rotated ? faceWidth : faceHeight;
-  const columns = Math.floor(width / labelWidth);
-  const rows = Math.floor(height / labelHeight);
+  const columns = Math.max(1, Math.floor(width / labelWidth));
+  const rows = Math.max(1, Math.floor(height / labelHeight));
   const capacity = columns * rows;
-  const requested = Math.max(1, Math.floor(Number(data.labelsPerPage) || capacity || 1));
-  const perPage = Math.max(1, Math.min(requested, capacity));
+  const perPage = Math.max(1, Math.floor(Number(data.labelsPerPage) || 1));
   const layoutColumns = Math.min(columns, perPage);
   return {
     width,
@@ -114,7 +113,8 @@ const LabelMaker = () => {
   const [previewViewportWidth, setPreviewViewportWidth] = useState(0);
 
   const layout = useMemo(() => getLabelLayout(form), [form]);
-  const count = Math.max(1, Math.min(10000, Math.floor(Number(form.count) || 1)));
+  const requestedCount = Math.floor(Number(form.count) || 1);
+  const count = Number.isFinite(requestedCount) ? Math.max(1, requestedCount) : 1;
   const start = Math.max(0, Math.floor(Number(form.start) || 0));
   const numbersPerLabel = form.rangePreset === 'custom'
     ? Math.max(1, Math.floor(Number(form.customPer) || 1))
@@ -171,9 +171,7 @@ const LabelMaker = () => {
   }));
 
   const changePageLayout = (field, value) => {
-    const next = { ...form, [field]: value };
-    const nextLayout = getLabelLayout(next);
-    setForm({ ...next, labelsPerPage: Math.max(1, nextLayout.capacity) });
+    updateField(field, value);
   };
 
   const clearForm = () => {
@@ -306,7 +304,7 @@ const LabelMaker = () => {
           <h2 className="mb-4 border-b border-white/10 pb-2 text-lg font-semibold text-amber-200">Label content</h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div><label className={labelClass} htmlFor="label-name">Name / Company</label><input id="label-name" className={inputClass} value={form.name} onChange={(event) => updateField('name', event.target.value)} placeholder="Enter name or company" /></div>
-            <div><label className={labelClass} htmlFor="label-count">Number of labels</label><input id="label-count" className={inputClass} type="number" min="1" max="10000" value={form.count} onChange={(event) => updateField('count', event.target.value)} /></div>
+            <div><label className={labelClass} htmlFor="label-count">Number of labels</label><input id="label-count" className={inputClass} type="number" min="1" value={form.count} onChange={(event) => updateField('count', event.target.value)} /></div>
             <div className="md:col-span-2"><label className={labelClass} htmlFor="label-address">Address</label><textarea id="label-address" className={`${inputClass} min-h-20 resize-y`} value={form.address} onChange={(event) => updateField('address', event.target.value)} placeholder="Enter address" /></div>
             <div className="md:col-span-2"><label className={labelClass} htmlFor="label-item">Item (appears below address)</label><input id="label-item" className={inputClass} value={form.item} onChange={(event) => updateField('item', event.target.value)} placeholder="Enter item / product details" /></div>
             <div><label className={labelClass} htmlFor="label-start">Starting number</label><input id="label-start" className={inputClass} type="number" min="0" value={form.start} onChange={(event) => updateField('start', event.target.value)} /></div>
@@ -318,7 +316,8 @@ const LabelMaker = () => {
             <div><label className={labelClass} htmlFor="label-height">Label height (mm)</label><input id="label-height" className={inputClass} type="number" min="10" max="1000" step="0.1" value={form.labelHeight} onChange={(event) => changePageLayout('labelHeight', event.target.value)} /></div>
             {form.pageSize === 'custom' && <div className="grid grid-cols-2 gap-3 md:col-span-2"><div><label className={labelClass} htmlFor="label-page-width">Page width (mm)</label><input id="label-page-width" className={inputClass} type="number" min="80" max="1000" value={form.pageWidth} onChange={(event) => changePageLayout('pageWidth', event.target.value)} /></div><div><label className={labelClass} htmlFor="label-page-height">Page height (mm)</label><input id="label-page-height" className={inputClass} type="number" min="80" max="1000" value={form.pageHeight} onChange={(event) => changePageLayout('pageHeight', event.target.value)} /></div></div>}
             <div><label className={labelClass} htmlFor="label-rotation">Label content rotation</label><select id="label-rotation" className={inputClass} value={form.labelRotation} onChange={(event) => changePageLayout('labelRotation', event.target.value)}><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></div>
-            <div><label className={labelClass} htmlFor="label-per-page">Labels per page (max {layout.capacity})</label><input id="label-per-page" className={inputClass} type="number" min="1" max={layout.capacity} value={form.labelsPerPage} onChange={(event) => updateField('labelsPerPage', event.target.value)} /></div>
+            <div><label className={labelClass} htmlFor="label-per-page">Labels per page</label><input id="label-per-page" className={inputClass} type="number" min="1" step="1" value={form.labelsPerPage} onChange={(event) => updateField('labelsPerPage', event.target.value)} /></div>
+            {Number(form.labelsPerPage) > layout.capacity && <p className="text-xs text-amber-200 md:col-span-2">The selected number exceeds the physical capacity of this page and may extend past its edges.</p>}
           </div>
         </section>
 

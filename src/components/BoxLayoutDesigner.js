@@ -8,23 +8,21 @@ import {
 
 const DEFAULT_FORM = {
   dimensionUnit: 'mm',
-  L: '55',
-  W: '27',
-  H: '85',
+  L: '0',
+  W: '0',
+  H: '0',
   nest: 'interlock',
-  flapUnit: 'mm',
-  top: '25.5',
+  top: '0',
   p4reduce: '0',
-  closing: '13',
-  paste: '12',
+  closing: '0',
+  paste: '0',
   flapArrangement: 'two',
-  cols: '1',
-  rows: '1',
-  gap: '0',
-  margin: '0',
+  cols: '0',
+  rows: '0',
   outlineWidth: '0',
   labelFont: 'Arial',
   labelFontSize: '4',
+  autoFlapDefaults: { top: true, p4reduce: true },
 };
 
 const FONTS = ['Arial', 'Calibri', 'Segoe UI', 'Verdana', 'Tahoma', 'Times New Roman', 'Courier New'];
@@ -33,17 +31,40 @@ const flapKeys = ['top', 'p4reduce', 'closing', 'paste'];
 const inputClass = 'smart-rate-input block w-full rounded-md border px-3 py-2 text-sm text-gray-900 focus:outline-none';
 const buttonClass = 'rounded-md px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-blue-400';
 
-const normalizeForm = (form) => ({ ...DEFAULT_FORM, ...(form || {}) });
+const normalizeForm = (form) => {
+  const source = form || {};
+  const { flapUnit, ...savedFields } = source;
+  delete savedFields.gap;
+  delete savedFields.margin;
+  const dimensionUnit = source.dimensionUnit || 'mm';
+  const flapUnitFactor = flapUnit && flapUnit !== dimensionUnit
+    ? (flapUnit === 'mm' ? 1 / 25.4 : 25.4)
+    : 1;
+  const autoFlapDefaults = {
+    top: source.autoFlapDefaults?.top ?? (source.top == null || Number(source.top) === 0),
+    p4reduce: source.autoFlapDefaults?.p4reduce ?? (source.p4reduce == null || Number(source.p4reduce) === 0),
+  };
+  return {
+    ...DEFAULT_FORM,
+    ...savedFields,
+    dimensionUnit,
+    top: source.top == null ? DEFAULT_FORM.top : String(Number(source.top) * flapUnitFactor),
+    p4reduce: source.p4reduce == null ? DEFAULT_FORM.p4reduce : String(Number(source.p4reduce) * flapUnitFactor),
+    closing: source.closing == null ? DEFAULT_FORM.closing : String(Number(source.closing) * flapUnitFactor),
+    paste: source.paste == null ? DEFAULT_FORM.paste : String(Number(source.paste) * flapUnitFactor),
+    autoFlapDefaults,
+  };
+};
 
 const n = (form, id) => {
   const value = Math.max(0, Number(form[id]) || 0);
-  if (dimensionKeys.includes(id) && form.dimensionUnit === 'inch') return value * 25.4;
-  if (flapKeys.includes(id) && form.flapUnit === 'inch') return value * 25.4;
+  if ([...dimensionKeys, ...flapKeys].includes(id) && form.dimensionUnit === 'inch') return value * 25.4;
   return value;
 };
 
 const lineWidthPt = (form) => `${Math.max(0.1, n(form, 'outlineWidth'))}pt`;
 const fmt2 = (value) => Number(value.toFixed(2)).toString();
+const fmtInput = (value, unit) => Number(value.toFixed(unit === 'inch' ? 6 : 3)).toString();
 const dimLabel = (value) => `${fmt2(value)} mm`;
 const line = (x1, y1, x2, y2, kind = 'cut') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${kind}"/>`;
 const rect = (x, y, width, height, kind = 'cut', fill = 'none') => `<rect x="${x}" y="${y}" width="${width}" height="${height}" class="${kind}" fill="${fill}"/>`;
@@ -129,13 +150,11 @@ const makeNet = (form) => {
 };
 
 const pack = (form, net) => {
-  const gap = n(form, 'gap');
-  const margin = n(form, 'margin');
   const cols = Math.max(1, Math.floor(n(form, 'cols') || 1));
   const rows = Math.max(1, Math.floor(n(form, 'rows') || 1));
   const interlock = form.nest === 'interlock';
-  const pitchX = net.bodyW + net.P + gap;
-  const pitchY = (interlock ? net.H + net.B + net.C : net.totalH) + gap;
+  const pitchX = net.bodyW + net.P;
+  const pitchY = interlock ? net.H + net.B + net.C : net.totalH;
   const items = [];
   for (let row = 0; row < rows; row += 1) {
     for (let col = 0; col < cols; col += 1) items.push({ x: col * pitchX, y: row * pitchY });
@@ -154,8 +173,8 @@ const pack = (form, net) => {
     maxX,
     minY,
     maxY,
-    outputW: (maxX - minX) + 2 * margin,
-    outputH: (maxY - minY) + 2 * margin + 12,
+    outputW: maxX - minX,
+    outputH: maxY - minY,
   };
 };
 
@@ -185,19 +204,19 @@ const rotatedDieline = (net, x, y, rotate180 = false) => {
 const buildLayout = (form, zoom = 1) => {
   const net = makeNet(form);
   const packed = pack(form, net);
-  const sheetWidth = packed.outputW;
-  const sheetHeight = packed.outputH;
+  const sheetWidth = Number(packed.outputW.toFixed(6));
+  const sheetHeight = Number(packed.outputH.toFixed(6));
   let content = currentSvgCss(form) + rect(0, 0, sheetWidth, sheetHeight, 'cut', '#fff');
   packed.items.forEach((item, index) => {
-    const x = item.x + n(form, 'margin');
-    const y = item.y + n(form, 'margin');
+    const x = item.x;
+    const y = item.y;
     const keepUniversalStraight = net.fourFlaps && packed.rows >= 2 && form.nest === 'rows';
     const keepOptionOneInterlock = !net.fourFlaps && packed.cols === 1 && packed.rows >= 2 && form.nest === 'interlock';
     const keepPastingFlapsAligned = keepUniversalStraight || keepOptionOneInterlock;
     const rotateBox = !keepPastingFlapsAligned && (index === 1 || index === 3);
     content += rotatedDieline(net, x, y, rotateBox);
   });
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" viewBox="0 0 ${sheetWidth} ${sheetHeight}" width="${sheetWidth}mm" height="${sheetHeight}mm" style="width:${zoom * 100}%;max-width:none;height:auto">${content}<text x="${sheetWidth / 2}" y="${sheetHeight - 3}" text-anchor="middle" class="dim">Output ${sheetWidth.toFixed(1)} x ${sheetHeight.toFixed(1)} mm - ${packed.items.length} boxes</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" viewBox="0 0 ${sheetWidth} ${sheetHeight}" width="${sheetWidth}mm" height="${sheetHeight}mm" style="width:${zoom * 100}%;max-width:none;height:auto">${content}</svg>`;
   const boxWidth = packed.maxX - packed.minX;
   const boxHeight = packed.maxY - packed.minY;
   return {
@@ -208,8 +227,8 @@ const buildLayout = (form, zoom = 1) => {
       [String(packed.items.length), 'Layouts'],
       [`${packed.cols} across x ${packed.rows} down`, 'Box ups'],
       [`${packed.pitchX.toFixed(1)} mm / ${(packed.pitchX / 25.4).toFixed(2)} in`, 'Horizontal pitch'],
-      [`${(net.C + net.T + net.H + net.B + net.C).toFixed(1)} mm / ${((net.C + net.T + net.H + net.B + net.C) / 25.4).toFixed(2)} in`, 'Vertical pitch'],
-      [`${boxWidth.toFixed(1)} x ${boxHeight.toFixed(1)} mm`, 'Box layout size'],
+      [`${packed.pitchY.toFixed(1)} mm / ${(packed.pitchY / 25.4).toFixed(2)} in`, 'Vertical pitch'],
+      [`${boxWidth.toFixed(2)} x ${boxHeight.toFixed(2)} mm`, 'Dieline size'],
     ],
   };
 };
@@ -281,19 +300,36 @@ const BoxLayoutDesigner = () => {
     };
   }, [printReady]);
 
-  const update = (key, value) => setForm((current) => ({ ...current, [key]: value }));
-  const changeUnit = (unitField, keys, nextUnit) => {
+  const update = (key, value) => setForm((current) => {
+    const next = { ...current, [key]: value };
+    if (key === 'W') {
+      const width = Number(value) || 0;
+      const halfMillimeter = current.dimensionUnit === 'inch' ? 0.5 / 25.4 : 0.5;
+      if (current.autoFlapDefaults.top) {
+        next.top = width > 0 ? fmtInput(Math.max(0, width - halfMillimeter), current.dimensionUnit) : '0';
+      }
+      if (current.autoFlapDefaults.p4reduce) {
+        next.p4reduce = width > 0 ? fmtInput(halfMillimeter, current.dimensionUnit) : '0';
+      }
+    }
+    if (key === 'top' || key === 'p4reduce') {
+      next.autoFlapDefaults = { ...current.autoFlapDefaults, [key]: false };
+    }
+    return next;
+  });
+
+  const changeUnit = (nextUnit) => {
     setForm((current) => {
-      const oldUnit = current[unitField];
+      const oldUnit = current.dimensionUnit;
       if (oldUnit === nextUnit) return current;
       const factor = oldUnit === 'mm' && nextUnit === 'inch' ? 1 / 25.4 : 25.4;
       return {
         ...current,
-        [unitField]: nextUnit,
-        ...Object.fromEntries(keys.map((key) => {
+        dimensionUnit: nextUnit,
+        ...Object.fromEntries([...dimensionKeys, ...flapKeys].map((key) => {
           const value = current[key];
           if (value === '' || !Number.isFinite(Number(value))) return [key, value];
-          return [key, Number((Number(value) * factor).toFixed(3)).toString()];
+          return [key, fmtInput(Number(value) * factor, nextUnit)];
         })),
       };
     });
@@ -369,7 +405,7 @@ const BoxLayoutDesigner = () => {
           <section className="rounded-xl border border-white/10 bg-slate-700/80 p-4 shadow-lg">
             <div className="mb-4 border-b border-white/10 pb-3">
               <h2 className="text-lg font-semibold text-amber-200">Box dimensions</h2>
-              <SelectField label="Enter dimensions in" value={form.dimensionUnit} onChange={(value) => changeUnit('dimensionUnit', dimensionKeys, value)}>
+              <SelectField label="Enter dimensions and flap allowances in" value={form.dimensionUnit} onChange={changeUnit}>
                 <option value="mm">Millimetres (mm)</option><option value="inch">Inches (in)</option>
               </SelectField>
               <div className="mt-3 grid grid-cols-2 gap-3">
@@ -380,27 +416,24 @@ const BoxLayoutDesigner = () => {
             </div>
 
             <div className="mb-4 border-b border-white/10 pb-3">
-              <h2 className="mb-2 text-lg font-semibold text-amber-200">Layout type</h2>
-              <SelectField label="Box arrangement" value={form.nest} onChange={(value) => update('nest', value)}>
-                <option value="interlock">Vertical interlock (3rd panel notch)</option><option value="rows">Straight rows</option>
-              </SelectField>
+              <h2 className="mb-2 text-lg font-semibold text-amber-200">Layout</h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <SelectField label="Box arrangement" value={form.nest} onChange={(value) => update('nest', value)}>
+                  <option value="interlock">Vertical interlock (3rd panel notch)</option><option value="rows">Straight rows</option>
+                </SelectField>
+                <SelectField label="Flap arrangement" value={form.flapArrangement} onChange={(value) => update('flapArrangement', value)}>
+                  <option value="two">Option 1: Two flaps with closing flaps</option><option value="four">Option 2: Universal (four main flaps)</option>
+                </SelectField>
+              </div>
             </div>
 
             <div className="mb-4 border-b border-white/10 pb-3">
               <h2 className="mb-2 text-lg font-semibold text-amber-200">Flaps and allowances</h2>
-              <SelectField label="Enter flap dimensions in" value={form.flapUnit} onChange={(value) => changeUnit('flapUnit', flapKeys, value)}>
-                <option value="mm">Millimetres (mm)</option><option value="inch">Inches (in)</option>
-              </SelectField>
               <div className="mt-3 grid grid-cols-2 gap-3">
-                <NumberField label={`Top and bottom flap (${form.flapUnit})`} value={form.top} onChange={(value) => update('top', value)} />
-                <NumberField label={`4th panel reduction (${form.flapUnit})`} value={form.p4reduce} onChange={(value) => update('p4reduce', value)} />
-                <NumberField label={`Closing flap (${form.flapUnit})`} value={form.closing} onChange={(value) => update('closing', value)} disabled={form.flapArrangement === 'four'} />
-                <NumberField label={`Pasting flap (${form.flapUnit})`} value={form.paste} onChange={(value) => update('paste', value)} />
-              </div>
-              <div className="mt-3">
-                <SelectField label="Flap arrangement" value={form.flapArrangement} onChange={(value) => update('flapArrangement', value)}>
-                  <option value="two">Option 1: Two flaps with closing flaps</option><option value="four">Option 2: Universal (four main flaps)</option>
-                </SelectField>
+                <NumberField label={`Top and bottom flaps (${form.dimensionUnit})`} value={form.top} onChange={(value) => update('top', value)} />
+                <NumberField label={`4th panel reduction (${form.dimensionUnit})`} value={form.p4reduce} onChange={(value) => update('p4reduce', value)} />
+                <NumberField label={`Closing flap (${form.dimensionUnit})`} value={form.closing} onChange={(value) => update('closing', value)} disabled={form.flapArrangement === 'four'} />
+                <NumberField label={`Pasting flap (${form.dimensionUnit})`} value={form.paste} onChange={(value) => update('paste', value)} />
               </div>
               <p className="mt-2 text-xs leading-relaxed text-gray-300">{form.flapArrangement === 'four' ? 'Four main flaps are placed above and below both length panels. Closing flaps are removed.' : 'Two main flaps are placed on panels 1 and 3, with closing extensions. The pasting flap is attached to the first length panel.'}</p>
             </div>
@@ -408,10 +441,8 @@ const BoxLayoutDesigner = () => {
             <div className="mb-4 border-b border-white/10 pb-3">
               <h2 className="mb-2 text-lg font-semibold text-amber-200">Box ups</h2>
               <div className="grid grid-cols-2 gap-3">
-                <NumberField label="Boxes horizontally" value={form.cols} onChange={(value) => update('cols', value)} min="1" step="1" />
-                <NumberField label="Boxes vertically" value={form.rows} onChange={(value) => update('rows', value)} min="1" step="1" />
-                <NumberField label="Gap between cuts (mm)" value={form.gap} onChange={(value) => update('gap', value)} />
-                <NumberField label="Page edge margin (mm)" value={form.margin} onChange={(value) => update('margin', value)} />
+                <NumberField label="Boxes horizontally" value={form.cols} onChange={(value) => update('cols', value)} min="0" step="1" />
+                <NumberField label="Boxes vertically" value={form.rows} onChange={(value) => update('rows', value)} min="0" step="1" />
               </div>
               <div className="mt-3"><NumberField label="Outline width (pt)" value={form.outlineWidth} onChange={(value) => update('outlineWidth', value)} min="0.1" step="0.1" /></div>
             </div>
@@ -448,6 +479,7 @@ const BoxLayoutDesigner = () => {
                   <span className="min-w-12 text-sm text-gray-200">{Math.round(zoom * 100)}%</span>
                 </div>
                 <div className="box-layout-preview min-h-96 overflow-auto rounded-lg border border-slate-300 bg-slate-50 p-3" dangerouslySetInnerHTML={{ __html: layout.svg }} />
+                <p className="mt-3 text-xs leading-relaxed text-gray-300">Exported SVG and PDF page dimensions are in millimetres. For full-size PDF output, choose 100% / Actual size and turn off printer margins and headers. Check die and crease clearances before production.</p>
               </>
             )}
           </section>
