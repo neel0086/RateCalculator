@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Box Layout Designer</title>
+<style>
+:root{font-family:Segoe UI,Arial,sans-serif;color:#202938;background:#f3f5f8}*{box-sizing:border-box}
+header{background:#173b63;color:white;padding:16px 22px}header h1{margin:0;font-size:22px}header p{margin:5px 0 0;color:#d9e7f5;font-size:13px}
+main{max-width:1400px;margin:18px auto;padding:0 16px;display:grid;grid-template-columns:310px 1fr;gap:16px}
+.panel,.work{background:white;border:1px solid #dce2e9;border-radius:12px;padding:16px;box-shadow:0 2px 8px #172b440a}
+h2{font-size:16px;margin:0 0 12px}.group{border-bottom:1px solid #edf0f3;padding:0 0 13px;margin-bottom:13px}
+label{display:block;font-size:12px;font-weight:650;color:#465468;margin:9px 0 4px}
+input,select{width:100%;padding:9px;border:1px solid #cbd4df;border-radius:7px;font-size:14px;background:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{border:0;border-radius:7px;padding:10px 13px;background:#1766a8;color:white;font-weight:650;cursor:pointer}
+button.secondary{background:#e8eef5;color:#24415e}button:hover{filter:brightness(.96)}
+.note{font-size:11px;color:#697789;line-height:1.45;margin-top:9px}.unit-conv{font-size:11px;color:#697789;margin-top:3px;text-align:right}
+.tabs{display:flex;gap:7px;margin-bottom:12px}.tabs button{background:#e8eef5;color:#24415e}.tabs button.active{background:#1766a8;color:#fff}
+.view{display:none}.view.active{display:block}
+.canvas{background:#f8fafc;border:1px solid #e0e6ed;border-radius:8px;overflow:auto;min-height:380px;padding:10px}
+svg{display:block;width:100%;max-width:100%;height:auto;max-height:none;margin:auto;background:white;object-fit:contain}
+.canvas svg{display:block;width:100%;max-width:100%;height:auto;max-height:calc(100vh - 360px);object-fit:contain}
+#singleCanvas,#sheetCanvas{display:flex;align-items:center;justify-content:center;min-height:420px;width:100%;min-width:0}
+#sheetCanvas{overflow:hidden;padding:18px;background:#fff}
+@media(max-width:850px){.canvas svg{max-height:70vh}}
+.zoom-controls{display:flex;align-items:center;gap:8px;margin:8px 0 12px}.zoom-controls button{min-width:38px;padding:7px 12px}.zoom-controls span{font-size:12px;color:#202938;min-width:42px}.stats{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.stat{background:#f0f5fa;border-radius:8px;padding:9px 12px;font-size:12px}.stat b{display:block;font-size:18px;color:#174e7d}
+.legend{font-size:12px;color:#586779;display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}.sw{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px}
+@media(max-width:850px){main{grid-template-columns:1fr}.panel{order:1}}
+@media print{
+ @page{size:auto;margin:8mm}
+ header,.panel,.tabs,.btns,.note,.stats,.legend,.zoom-controls{display:none!important}
+ main{display:block;margin:0;padding:0;max-width:none}
+ .work{border:0;box-shadow:none;padding:0}
+ .canvas{border:0;padding:0;overflow:visible;min-height:0}
+ .view{display:none!important}.view.active{display:block!important}
+ .canvas svg{display:block;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;margin:0 auto;break-inside:avoid}
+}
+</style></head>
+<body>
+<header><h1>Box Layout Designer</h1><p>Box Ups • automatic box layout • print and export SVG</p></header>
+<main>
+<aside class="panel">
+<h2>Box dimensions</h2>
+<div class="group">
+<label for="dimensionUnit">Enter dimensions in</label><select id="dimensionUnit"><option value="mm">Millimetres (mm)</option><option value="inch">Inches (in)</option></select>
+<div class="grid2"><div><label id="Llabel">Length (mm)</label><input id="L" type="number" min="0.01" step="any" value="0"></div><div><label id="Wlabel">Width (mm)</label><input id="W" type="number" min="0.01" step="any" value="0"></div></div>
+<label id="Hlabel">Height (mm)</label><input id="H" type="number" min="0.01" step="any" value="0">
+</div>
+<div class="group">
+<h2>Type</h2><select id="nest"><option value="interlock">Vertical interlock (3rd panel notch)</option><option value="rows">Straight rows</option></select>
+</div>
+<div class="group">
+<h2>Flaps & allowances</h2>
+<label for="flapUnit">Enter flap & allowance dimensions in</label><select id="flapUnit"><option value="mm">Millimetres (mm)</option><option value="inch">Inches (in)</option></select>
+<div><label id="topLabel">Top & bottom flap depth (same) (mm)</label><input id="top" type="number" min="0" step="any" value="0"></div><div><label id="p4reduceLabel">4th panel reduction (mm)</label><input id="p4reduce" type="number" min="0" step="any" value="0"></div>
+<div class="grid2"><div><label id="closingLabel">Closing flap (mm)</label><input id="closing" type="number" min="0" step="any" value="0"></div><div><label id="pasteLabel">Pasting flap (mm)</label><input id="paste" type="number" min="0" step="any" value="0"></div></div>
+<label>Flap arrangement</label><select id="flapArrangement"><option value="two">Option 1: Two flaps with closing flaps</option><option value="four">Option 2: Universal</option></select>
+<p class="note" id="flapNote">Option 1: Two main flaps — top of panel 1 and bottom of panel 3. Each has its own closing-flap extension. Pasting flap is a side-seam tab attached to the first Length panel.</p>
+</div>
+<div class="group">
+<h2>Box Ups settings (mm)</h2>
+<div class="grid2"><div><label>Boxes horizontally</label><input id="cols" type="number" min="1" step="1" value="0"></div><div><label>Boxes vertically</label><input id="rows" type="number" min="1" step="1" value="0"></div></div>
+<div class="grid2"><div><label>Gap between cuts (mm)</label><input id="gap" type="number" min="0" value="0"></div><div><label>Page edge margin (mm)</label><input id="margin" type="number" min="0" value="0"></div></div>
+<label>Outline width (pt)</label><input id="outlineWidth" type="number" min="0.1" max="5" step="0.1" value="0">
+<h2 style="margin-top:13px">Box layout text</h2>
+<div class="grid2"><div><label for="labelFont">Font</label><select id="labelFont"><option value="Arial">Arial</option><option value="Calibri">Calibri</option><option value="Segoe UI">Segoe UI</option><option value="Verdana">Verdana</option><option value="Tahoma">Tahoma</option><option value="Times New Roman">Times New Roman</option><option value="Courier New">Courier New</option></select></div><div><label for="labelFontSize">Font size (pt)</label><input id="labelFontSize" type="number" min="4" max="36" step="0.5" value="4"></div></div>
+
+<div class="btns"><button id="draw">Update layout</button><button class="secondary" id="reset">Reset</button></div>
+</div>
+<div class="btns"><button id="print">Export PDF / Print</button><button class="secondary" id="svg">Export SVG</button></div>
+<p class="note">All dimensions are in millimetres. Use Export PDF / Print, then select Save as PDF in the browser print destination. The default sheet height is 285.5 mm so the two interlocked rows fit the calculated pitch exactly; your reference is rounded to 285 mm. Defaults match the uploaded example: 55 × 27 × 85 mm, 12 mm pasting tab, 25.5 mm flaps and 13 mm closing extensions. Displayed vertical pitch = closing flap + top flap + box height + bottom flap + closing flap. This displayed value does not change the actual interlock placement pitch. The 2nd and 3rd boxes are rotated 180° so their pasting flaps are on the right; the 4th panels face and align with each other. The 85 mm box height is marked inside panel 2 with a small vertical arrow. Horizontal and vertical quantities set the exact number of ups. Page dimensions expand automatically to fit all boxes. Check die/crease clearances before production. Confirm die/crease clearances before production.</p>
+</aside>
+<section class="work">
+<div class="tabs"><button class="active" data-tab="sheet">Box Ups</button></div>
+<div id="sheet" class="view active">
+  <div class="stats" id="sheetStats"></div>
+  <div class="zoom-controls">
+    <button type="button" class="secondary" id="zoomOut" aria-label="Zoom out">−</button>
+    <button type="button" class="secondary" id="zoomFit">Fit page</button>
+    <button type="button" class="secondary" id="zoomIn" aria-label="Zoom in">+</button>
+    <span id="zoomLabel">100%</span>
+  </div>
+  <div class="canvas" id="sheetCanvas"></div>
+</div>
+<div class="legend"><span><i class="sw" style="background:#000"></i>All cut, crease and flap lines: black solid; adjustable outline width</span></div>
+</section></main>
+<script>
+const $=id=>document.getElementById(id);
+let current=null;
+function n(id){const v=Math.max(0,Number($(id).value)||0);return (['L','W','H'].includes(id)&&$('dimensionUnit').value==='inch')||(['top','p4reduce','closing','paste'].includes(id)&&$('flapUnit').value==='inch')?v*25.4:v;}
+function updateFlapLabels(){const u=$('flapUnit').value==='mm'?'mm':'inch';$('topLabel').textContent=`Top & bottom flap depth (same) (${u})`;$('p4reduceLabel').textContent=`4th panel reduction (${u})`;$('closingLabel').textContent=`Closing flap (${u})`;$('pasteLabel').textContent=`Pasting flap (${u})`;}
+function lineWidthPt(){return Math.max(0.1,n('outlineWidth'))+'pt'}
+function updateDimensionInches(){const unit=$('dimensionUnit').value;[['L','Length'],['W','Width'],['H','Height']].forEach(([id,name])=>{$(id+'label').textContent=`${name} (${unit==='mm'?'mm':'inch'})`;});}
+function currentSvgCss(){
+ const font=$('labelFont')?.value||'Arial';
+ const size=Math.max(4,Math.min(36,Number($('labelFontSize')?.value)||4));
+ return css.replaceAll('0.1763889mm',lineWidthPt()).replaceAll('__FONT__',font).replaceAll('__FONTSIZE__',String(size));
+}
+function line(x1,y1,x2,y2,kind='cut'){return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${kind}"/>`}
+function rect(x,y,w,h,kind='cut',fill='none'){return `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="${kind}" fill="${fill}"/>`}
+function fmt2(v){return Number(v.toFixed(2)).toString()}
+function dimLabel(mm){return `${fmt2(mm)} mm`}
+function txt(x,y,s,anchor='middle'){return `<text x="${x}" y="${y}" text-anchor="${anchor}" class="dim">${s}</text>`}
+function txtRot90(x,y,s){return `<text x="${x}" y="${y}" text-anchor="middle" class="dim" transform="rotate(-90 ${x} ${y})">${s}</text>`}
+const css=`<defs><marker id="heightArrow" markerWidth="3" markerHeight="3" refX="1.5" refY="1.5" orient="auto-start-reverse"><path d="M 0 0 L 3 1.5 L 0 3 Z" fill="#000"/></marker></defs><style>.cut,.fold,.paste{stroke:#000;stroke-width:0.1763889mm;stroke-dasharray:none;fill:none;stroke-linecap:butt;stroke-linejoin:miter}.dim,.small{font-family:__FONT__;font-size:__FONTSIZE__pt;fill:#000}</style>`;
+function makeNet(){
+ const L=n('L'),W=n('W'),H=n('H'),T=n('top'),B=T,P=n('paste');
+ const fourFlaps=$('flapArrangement').value==='four';
+ const C=fourFlaps?0:n('closing');
+ if(!L||!W||!H) throw Error('Length, width and height must be greater than zero.');
+ $('closing').disabled=fourFlaps;
+ $('flapNote').textContent=fourFlaps
+   ? 'Option 2: Four main flaps — top and bottom of both Length panels (panels 1 and 3). Closing flaps are removed.'
+   : 'Option 1: Two main flaps — top of panel 1 and bottom of panel 3. Each has its own closing-flap extension. Pasting flap is a side-seam tab attached to the first Length panel.';
+ const p4reduce=Math.max(0,n('p4reduce')); const widths=[L,W,L,Math.max(0,W-p4reduce)], bodyW=widths.reduce((a,b)=>a+b,0);
+ const topExtra=T+C, bottomExtra=B+C, totalH=topExtra+H+bottomExtra;
+ const y0=topExtra;
+ let panels='', folds='';
+ // Four body panels: L, W, L, W
+ // Keep the full body height H on all four panels. The nesting relief is a
+ // centered notch on the top edge of panel 3, leaving shoulders at both ends
+ // so the panel's full-height side edges remain visible.
+ // All four panels retain the same full body height. Panel 3's top edge is a
+ // single continuous closed cut line; remove the internal U-shaped outline.
+ panels+=`<path class="cut" d="M 0 ${y0} L ${bodyW} ${y0} L ${bodyW} ${y0+H} L 0 ${y0+H} Z"/>`;
+ let x=0;
+ widths.forEach((w,i)=>{
+   if(i>0)folds+=line(x,y0,x,y0+H,'fold');
+   const cx=x+w/2, cy=y0+H/2;
+   // Keep all dimension figures upright; only the box dieline itself is rotated.
+   const panelMark='';
+   panels+=`<text x="${cx}" y="${cy}" text-anchor="middle" class="dim" ${panelMark}>${dimLabel(w)}</text>`;
+   if(i===2){
+     const ax=x+w-4;
+     panels+=`<line x1="${ax}" y1="${y0+3}" x2="${ax}" y2="${y0+H-3}" stroke="#000" stroke-width="${lineWidthPt()}" marker-start="url(#heightArrow)" marker-end="url(#heightArrow)"/><text x="${ax-2}" y="${cy}" text-anchor="middle" class="dim" transform="rotate(-90 ${ax-2} ${cy})">${dimLabel(H)}</text>`;
+   }
+   x+=w;
+ });
+ // Pasting flap is attached to the left outer edge of the first (Length) panel
+ if(P>0){
+   panels+=`<path class="paste" d="M 0 ${y0} L ${-P} ${y0+5} L ${-P} ${y0+H-5} L 0 ${y0+H} Z"/>`;
+   folds+=line(0,y0,0,y0+H,'fold');
+   panels+=txtRot90(-P/2,y0+H/2,dimLabel(P));
+ }
+ // Option 1: top of panel 1 and bottom of panel 3.
+ // Option 2: four flaps — top and bottom of Length panels 1 and 3.
+ const flapPanels=fourFlaps?[0,L+W]:[0];
+ if(T>0){
+   flapPanels.forEach(bx=>{
+     panels+=rect(bx,y0-T,L,T,'cut');
+     folds+=line(bx,y0,bx+L,y0,'fold');
+     panels+=txt(bx+L/2,y0-T/2,`${dimLabel(L)} × ${dimLabel(T)}`);
+   });
+ }
+ const bottomPanels=fourFlaps?[0,L+W]:[L+W];
+ if(B>0){
+   bottomPanels.forEach(bx=>{
+     panels+=rect(bx,y0+H,L,B,'cut');
+     folds+=line(bx,y0+H,bx+L,y0+H,'fold');
+     panels+=txt(bx+L/2,y0+H+B/2,`${dimLabel(L)} × ${dimLabel(B)}`);
+   });
+ }
+ // Closing-flap portions continue from the outer edge of each of the two main flaps
+ if(C>0){
+   panels+=rect(0,y0-T-C,L,C,'paste');
+   folds+=line(0,y0-T,L,y0-T,'fold');
+   panels+=txt(L/2,y0-T-C/2,`Closing ${dimLabel(C)}`);
+   const bx=L+W;
+   panels+=rect(bx,y0+H+B,L,C,'paste');
+   folds+=line(bx,y0+H+B,bx+L,y0+H+B,'fold');
+   panels+=txt(bx+L/2,y0+H+B+C/2,`Closing ${dimLabel(C)}`);
+ }
+ const viewW=bodyW+P,viewH=totalH;
+ const svgCss=currentSvgCss();
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" viewBox="${-P} 0 ${viewW} ${viewH}" width="${viewW}mm" height="${viewH}mm">${svgCss}${panels}${folds}</svg>`;
+ return {L,W,H,T,B,C,P,fourFlaps,p4reduce,widths,bodyW,topExtra,totalH,svg,rectW:bodyW+P,rectH:totalH,viewW,viewH};
+}
+function pack(net){
+ const gap=n('gap'),m=n('margin');
+ const cols=Math.max(1,Math.floor(n('cols')||1));
+ const rows=Math.max(1,Math.floor(n('rows')||1));
+ const interlock=$('nest').value==='interlock';
+ // Keep every column and row aligned. The notch is built into panel 3's top edge;
+ // no row staggering and no changes to the two main flaps or their closing flaps.
+ const pitchX=net.bodyW+net.P+gap;
+ const pitchY=(interlock ? net.H+net.B+net.C : net.totalH)+gap;
+ const items=[];
+ for(let r=0;r<rows;r++) for(let c=0;c<cols;c++) items.push({x:c*pitchX,y:r*pitchY});
+ // The SVG net's local bounds are x=-P..bodyW and y=0..totalH.
+ // Keep the paste-tab edge exactly at the page margin; do not add P twice.
+ const minX=-net.P;
+ const maxX=(cols-1)*pitchX+net.bodyW;
+ const minY=0;
+ const maxY=(rows-1)*pitchY+net.totalH;
+ // Symmetric clear margin on left, right, top and bottom.
+ return {items,cols,rows,pitchX,pitchY,staggerX:0,minX,maxX,minY,maxY,
+         outputW:(maxX-minX)+2*m,outputH:(maxY-minY)+2*m+12};
+}
+function rotatedDieline(net,x,y,rotate180=false){
+ let inner=net.svg.slice(net.svg.indexOf('>')+1,net.svg.lastIndexOf('</svg>'));
+ // Counter-rotate labels so dimensions remain upright even when the box outline is rotated.
+ if(rotate180){
+   inner=inner.replace(/<text\\b([^>]*)>/g,(tag,attrs)=>{
+     const xm=attrs.match(/\\bx="([^"]+)"/), ym=attrs.match(/\\by="([^"]+)"/);
+     if(!xm||!ym) return tag;
+     const cx=Number(xm[1]), cy=Number(ym[1]);
+     const existing=attrs.match(/\\btransform="([^"]*)"/);
+     const counter=`rotate(180 ${cx} ${cy})`;
+     const updated=existing
+       ? attrs.replace(existing[0],`transform="${counter} ${existing[1]}"`)
+       : `${attrs} transform="${counter}"`;
+     return `<text${updated}>`;
+   });
+ }
+ // Rotate the complete dieline; the text remains upright for easy reading.
+ const transform=rotate180
+   ? `translate(${x+net.bodyW},${y+net.totalH}) scale(-1,-1)`
+   : `translate(${x+net.P},${y})`;
+ return `<g transform="${transform}">${inner}</g>`;
+}
+function render(){
+ updateDimensionInches();
+ try{
+ current=makeNet();
+ const m=n('margin'),packData=pack(current),items=packData.items;
+ const sw=packData.outputW, sh=packData.outputH;
+ let content=currentSvgCss()+rect(0,0,sw,sh,'cut','#fff');
+ items.forEach((it,index)=>{
+   const x=it.x+m, y=it.y+m;
+   // In Universal arrangement with Straight rows, keep every box in the
+   // same orientation so all pasting flaps stay aligned on the same side.
+   // Other arrangements retain the original alternating 180-degree rotation.
+   // Only Universal + Straight Rows + 2 or more vertical boxes
+   // disables alternating rotation and keeps every pasting flap aligned.
+   const keepUniversalStraight = current.fourFlaps
+     && packData.rows>=2 && $('nest').value==='rows';
+   const keepOptionOneInterlock = !current.fourFlaps
+     && packData.cols===1 && packData.rows>=2 && $('nest').value==='interlock';
+   const keepPastingFlapsAligned = keepUniversalStraight || keepOptionOneInterlock;
+   const rotateBox = !keepPastingFlapsAligned && (index===1 || index===3);
+   content+=rotatedDieline(current,x,y,rotateBox);
+ });
+ const sheetSvg=`<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" viewBox="0 0 ${sw} ${sh}" width="${sw}mm" height="${sh}mm">${content}<text x="${sw/2}" y="${sh-3}" text-anchor="middle" class="dim">Output ${sw.toFixed(1)} × ${sh.toFixed(1)} mm • ${items.length} boxes</text></svg>`;
+ $('sheetCanvas').innerHTML=sheetSvg; applyPageZoom();
+ $('sheetStats').innerHTML=`<div class="stat"><b>${items.length}</b>Layouts (${packData.cols} across × ${packData.rows} down)</div><div class="stat"><b>${packData.pitchX.toFixed(1)} mm / ${(packData.pitchX/25.4).toFixed(2)} in</b>Horizontal pitch</div><div class="stat"><b>${(current.C+current.T+current.H+current.B+current.C).toFixed(1)} mm / ${((current.C+current.T+current.H+current.B+current.C)/25.4).toFixed(2)} in</b>Vertical pitch</div><div class="stat"><b>${(packData.maxX-packData.minX).toFixed(1)} × ${(packData.maxY-packData.minY).toFixed(1)} mm<br>${((packData.maxX-packData.minX)/25.4).toFixed(2)} × ${((packData.maxY-packData.minY)/25.4).toFixed(2)} in</b>Box layout size (line to line)</div>`;
+ }catch(e){$('sheetCanvas').innerHTML=`<p style="color:#b42318">${e.message}</p>`;$('sheetStats').innerHTML=''}
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active')});
+$('draw').onclick=render;
+ $('labelFont').onchange=render;
+ $('labelFontSize').onchange=render;
+updateFlapLabels();
+$('dimensionUnit').onchange=()=>{const unit=$('dimensionUnit').value;['L','W','H'].forEach(id=>{const value=Number($(id).value)||0;$(id).value=(unit==='inch'?value/25.4:value*25.4).toFixed(3).replace(/\.?0+$/,'');});updateDimensionInches();render();};
+$('flapUnit').onchange=()=>{const unit=$('flapUnit').value;['top','p4reduce','closing','paste'].forEach(id=>{const value=Number($(id).value)||0;$(id).value=(unit==='inch'?value/25.4:value*25.4).toFixed(3).replace(/\.?0+$/,'');});updateFlapLabels();render();};
+$('reset').onclick=()=>{Object.entries({L:0,W:0,H:0,top:0,p4reduce:0,closing:0,paste:0,gap:0,margin:0,cols:0,rows:0,outlineWidth:0}).forEach(([k,v])=>$(k).value=v);$('dimensionUnit').value='mm';$('flapUnit').value='mm';updateFlapLabels();$('nest').value='interlock';$('flapArrangement').value='two';render()};
+$('print').onclick=()=>{
+  // Print at the exact physical SVG page size in millimetres, not the browser's
+  // default A4/Letter paper size. This prevents CorelDRAW import scaling.
+  const svg=$('sheetCanvas').querySelector('svg');
+  if(!svg) return;
+  const vb=svg.viewBox.baseVal;
+  const pageW=vb.width, pageH=vb.height;
+  let printStyle=document.getElementById('exactPrintPage');
+  if(!printStyle){printStyle=document.createElement('style');printStyle.id='exactPrintPage';document.head.appendChild(printStyle);}
+  printStyle.textContent=`@media print {
+    @page { size: ${pageW}mm ${pageH}mm; margin: 0 !important; }
+    html, body { width: ${pageW}mm !important; height: ${pageH}mm !important; margin: 0 !important; padding: 0 !important; }
+    main, .work, #sheet, #sheetCanvas { width: ${pageW}mm !important; height: ${pageH}mm !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; overflow: visible !important; display: block !important; }
+    #sheetCanvas svg { width: ${pageW}mm !important; height: ${pageH}mm !important; max-width: none !important; max-height: none !important; margin: 0 !important; }
+    /* Force PDF strokes to an exact typographic point width for CorelDRAW. */
+    #sheetCanvas svg .cut, #sheetCanvas svg .fold, #sheetCanvas svg .paste,
+    #sheetCanvas svg line[stroke] { stroke-width: ${lineWidthPt()} !important; }
+  }`;
+  window.print();
+};
+$('svg').onclick=()=>{const active=$('sheet').querySelector('svg');if(!active)return;const blob=new Blob([active.outerHTML],{type:'image/svg+xml'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='box-layout.svg';a.click();URL.revokeObjectURL(a.href)};
+
+let pageZoom=1;
+function applyPageZoom(){
+ const svg=$('sheetCanvas').querySelector('svg');
+ if(svg){
+   svg.style.width=(pageZoom*100)+'%';
+   svg.style.maxWidth='none';
+   svg.style.maxHeight='none';
+   svg.style.height='auto';
+ }
+ $('zoomLabel').textContent=Math.round(pageZoom*100)+'%';
+}
+$('zoomIn').onclick=()=>{pageZoom=Math.min(3,pageZoom+0.1);applyPageZoom()};
+$('zoomOut').onclick=()=>{pageZoom=Math.max(0.3,pageZoom-0.1);applyPageZoom()};
+$('zoomFit').onclick=()=>{pageZoom=1;applyPageZoom()};
+
+document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',render));
+render();
+</script></body></html>

@@ -16,6 +16,8 @@ const links = [
   ['Corrugated Data', '/corrugated_data', '8'],
   ['Label Maker', '/label_maker', '9'],
   ['Label Data', '/label_data', '0'],
+  ['Box Layout Designer', '/box_layout_designer', null],
+  ['Box Layout Data', '/box_layout_data', null],
 ];
 
 const Navbar = () => {
@@ -42,7 +44,7 @@ const Navbar = () => {
       const target = event.target;
       if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
 
-      const link = links.find(([, , shortcut]) => shortcut === event.key);
+      const link = links.find(([, , shortcut]) => shortcut && shortcut === event.key);
       if (!link) return;
 
       event.preventDefault();
@@ -121,7 +123,7 @@ const Navbar = () => {
             <Link key={to} to={to} onClick={() => setIsOpen(false)} tabIndex={isOpen ? 0 : -1} className="mb-1 block rounded-lg px-3 py-2.5 font-semibold text-gray-900 transition-colors hover:bg-black/10 focus:bg-black/10 focus:outline-none">
               <span className="flex items-center justify-between gap-3">
                 <span>{label}</span>
-                <span className="text-xs font-medium text-gray-700/70">(Ctrl+{shortcut})</span>
+                {shortcut && <span className="text-xs font-medium text-gray-700/70">(Ctrl+{shortcut})</span>}
               </span>
             </Link>
           ))}

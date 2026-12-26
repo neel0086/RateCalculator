@@ -19,6 +19,8 @@ const CorrugatedCalculator = lazy(() => import('./components/CorrugatedCalculato
 const CorrugatedData = lazy(() => import('./components/CorrugatedData'));
 const LabelMaker = lazy(() => import('./components/LabelMaker'));
 const LabelData = lazy(() => import('./components/LabelData'));
+const BoxLayoutDesigner = lazy(() => import('./components/BoxLayoutDesigner'));
+const BoxLayoutData = lazy(() => import('./components/BoxLayoutData'));
 
 const loadPage = (Page) => (
   <Suspense fallback={<Loading value="Opening page..." />}>
@@ -58,6 +60,8 @@ function App() {
           <Route path='/corrugated_data' element={loadPage(CorrugatedData)} />
           <Route path='/label_maker' element={loadPage(LabelMaker)} />
           <Route path='/label_data' element={loadPage(LabelData)} />
+          <Route path='/box_layout_designer' element={loadPage(BoxLayoutDesigner)} />
+          <Route path='/box_layout_data' element={loadPage(BoxLayoutData)} />
 
 
 
